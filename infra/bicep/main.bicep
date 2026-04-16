@@ -38,10 +38,10 @@ param deployAzureOpenAI bool = true
 param azureOpenAILocation string = location
 
 @description('value of azure openai model name')
-param chatCompletionModelName string = 'gpt-4o-mini'
+param chatCompletionModelName string = 'gpt-4o'
 
 @description('value of azure openai model version')
-param chatCompletionModelVersion string = '2024-07-18'
+param chatCompletionModelVersion string = '2024-11-20'
 
 @description('value of azure openai model capacity')
 param chatCompletionModelCapacity int = 8
