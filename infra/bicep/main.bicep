@@ -84,6 +84,14 @@ var isNodeZonesOverrideEmpty = isOverrideEmpty ? true : !contains(aksNodePoolOve
 var overrideZones = !isNodeZonesOverrideEmpty ? map(aksNodePoolOverrideObject[location].zones, item => int(trim(item))) : []
 var zones = isNodeZonesOverrideEmpty ? map(split(aksAvailabilityZones, ','), item => int(trim(item))) : overrideZones
 
+module observability 'observability.bicep' = if (deployObservabilityTools) {
+  name: 'observabilityDeployment'
+  params: {
+    nameSuffix: name
+    location: location
+    tags: tags
+  }
+}
 
 module aks 'kubernetes.bicep' = {
   name: 'aksDeployment'
@@ -92,8 +100,8 @@ module aks 'kubernetes.bicep' = {
     nameSuffix: name
     vmSku: nodeSku
     deployAcr: deployAzureContainerRegistry
-    logsWorkspaceResourceId: ''
-    metricsWorkspaceResourceId: ''
+    logsWorkspaceResourceId: deployObservabilityTools ? observability!.outputs.logsWorkspaceResourceId : ''
+    metricsWorkspaceResourceId: deployObservabilityTools ? observability!.outputs.metricsWorkspaceResourceId : ''
     configureMonitorSettings: deployObservabilityTools
     aksAvailabilityZones: zones
     tags: tags
@@ -174,35 +182,35 @@ output AZURE_AKS_NAMESPACE string = k8sNamespace
 output AZURE_AKS_CLUSTER_ID string = aks.outputs.id
 output AZURE_AKS_OIDC_ISSUER_URL string = aks.outputs.oidcIssuerUrl
 
-output AZURE_OPENAI_ID string = deployAzureOpenAI ? openai.outputs.id : ''  
-output AZURE_OPENAI_ENDPOINT string = deployAzureOpenAI ? openai.outputs.endpoint : ''
+output AZURE_OPENAI_ID string = deployAzureOpenAI ? openai!.outputs.id : ''  
+output AZURE_OPENAI_ENDPOINT string = deployAzureOpenAI ? openai!.outputs.endpoint : ''
 output AZURE_OPENAI_MODEL_NAME string = deployAzureOpenAI ? chatCompletionModelName : ''
 output AZURE_OPENAI_DALL_E_MODEL_NAME string = deployAzureOpenAI && deployImageGenerationModel
   ? imageGenerationModelName
   : ''
 output AZURE_OPENAI_DALL_E_ENDPOINT string = deployAzureOpenAI && deployImageGenerationModel
-  ? openai.outputs.endpoint
+  ? openai!.outputs.endpoint
   : ''
 
-output AZURE_IDENTITY_NAME string = deployAzureCosmosDB || deployAzureServiceBus || deployAzureOpenAI ? workloadidentity.outputs.name : ''
-output AZURE_IDENTITY_CLIENT_ID string = deployAzureCosmosDB || deployAzureServiceBus || deployAzureOpenAI ? workloadidentity.outputs.clientId : '' 
-output AZURE_IDENTITY_PRINCIPAL_ID string = deployAzureCosmosDB || deployAzureServiceBus || deployAzureOpenAI ? workloadidentity.outputs.principalId : ''
+output AZURE_IDENTITY_NAME string = deployAzureCosmosDB || deployAzureServiceBus || deployAzureOpenAI ? workloadidentity!.outputs.name : ''
+output AZURE_IDENTITY_CLIENT_ID string = deployAzureCosmosDB || deployAzureServiceBus || deployAzureOpenAI ? workloadidentity!.outputs.clientId : '' 
+output AZURE_IDENTITY_PRINCIPAL_ID string = deployAzureCosmosDB || deployAzureServiceBus || deployAzureOpenAI ? workloadidentity!.outputs.principalId : ''
 
-output AZURE_SERVICE_BUS_ID string = deployAzureServiceBus ? servicebus.outputs.id : ''
-output AZURE_SERVICE_BUS_HOST string = deployAzureServiceBus ? '${servicebus.outputs.name}.servicebus.windows.net' : ''
+output AZURE_SERVICE_BUS_ID string = deployAzureServiceBus ? servicebus!.outputs.id : ''
+output AZURE_SERVICE_BUS_HOST string = deployAzureServiceBus ? '${servicebus!.outputs.name}.servicebus.windows.net' : ''
 output AZURE_SERVICE_BUS_URI string = deployAzureServiceBus
-  ? 'amqps://${servicebus.outputs.name}.servicebus.windows.net'
+  ? 'amqps://${servicebus!.outputs.name}.servicebus.windows.net'
   : ''
 
-output AZURE_COSMOS_DATABASE_ID string = deployAzureCosmosDB ? cosmosdb.outputs.id : ''
-output AZURE_COSMOS_DATABASE_NAME string = deployAzureCosmosDB ? cosmosdb.outputs.name : ''
+output AZURE_COSMOS_DATABASE_ID string = deployAzureCosmosDB ? cosmosdb!.outputs.id : ''
+output AZURE_COSMOS_DATABASE_NAME string = deployAzureCosmosDB ? cosmosdb!.outputs.name : ''
 output AZURE_COSMOS_DATABASE_URI string = deployAzureCosmosDB && cosmosDBAccountKind == 'MongoDB'
-  ? 'mongodb://${cosmosdb.outputs.name}.mongo.cosmos.azure.com:10255/?retryWrites=false'
+  ? 'mongodb://${cosmosdb!.outputs.name}.mongo.cosmos.azure.com:10255/?retryWrites=false'
   : deployAzureCosmosDB && cosmosDBAccountKind == 'GlobalDocumentDB'
-      ? 'https://${cosmosdb.outputs.name}.documents.azure.com:443/'
+      ? 'https://${cosmosdb!.outputs.name}.documents.azure.com:443/'
       : ''
 output AZURE_COSMOS_DATABASE_LIST_CONNECTIONSTRINGS_URL string = deployAzureCosmosDB
-  ? '${environment().resourceManager}${cosmosdb.outputs.id}/listConnectionStrings?api-version=2021-04-15'
+  ? '${environment().resourceManager}${cosmosdb!.outputs.id}/listConnectionStrings?api-version=2021-04-15'
   : ''
 
 output AZURE_REGISTRY_URI string = sourceRegistry
