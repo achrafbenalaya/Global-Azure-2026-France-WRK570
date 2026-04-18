@@ -17,9 +17,43 @@ on:
 permissions:
   contents: read
   packages: write
+  security-events: write
 
 jobs:
+  security-checks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Dependency review (PR only)
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v4
+
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@v0.33.1
+        with:
+          scan-type: fs
+          scan-ref: src/ai-service
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+
+      - name: Trivy misconfiguration scan
+        uses: aquasecurity/trivy-action@v0.33.1
+        with:
+          scan-type: config
+          scan-ref: src/ai-service
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+
   publish-container-image:
+    needs: security-checks
     runs-on: ubuntu-latest
 
     steps:
